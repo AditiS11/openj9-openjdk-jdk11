@@ -839,6 +839,10 @@ class LambdaForm {
      * as a sort of pre-invocation linkage step.)
      */
     public void prepare() {
+        if (this.vmentry != null) {
+            // already prepared (e.g., a primitive DMH invoker form)
+            return;
+        }
         if (!forceInterpretation() && !isCompiled) {
             if (COMPILE_THRESHOLD == 0) {
                 compileToBytecode();
@@ -850,10 +854,6 @@ class LambdaForm {
                     return;
                 }
             }
-        }
-        if (this.vmentry != null) {
-            // already prepared (e.g., a primitive DMH invoker form)
-            return;
         }
         MethodType mtype = methodType();
         LambdaForm prep = mtype.form().cachedLambdaForm(MethodTypeForm.LF_INTERPRET);
