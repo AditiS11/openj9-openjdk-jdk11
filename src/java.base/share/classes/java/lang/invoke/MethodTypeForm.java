@@ -86,7 +86,10 @@ final class MethodTypeForm {
             LF_TF                      = 18,  // tryFinally
             LF_LOOP                    = 19,  // loop
             LF_INVSPECIAL_IFC          = 20,  // DMH invokeSpecial of (private) interface method
-            LF_LIMIT                   = 21;
+            LF_VH_EX_INVOKER           = 21,  // VarHandle exact invoker
+            LF_VH_GEN_INVOKER          = 22,  // VarHandle generic invoker
+            LF_VH_GEN_LINKER           = 23,  // VarHandle generic linker
+            LF_LIMIT                   = 24;
 
     /** Return the type corresponding uniquely (1-1) to this MT-form.
      *  It might have any primitive returns or arguments, but will have no references except Object.
