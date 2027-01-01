@@ -48,6 +48,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static java.lang.invoke.LambdaForm.BasicType;
@@ -626,13 +627,56 @@ class InvokerBytecodeGenerator {
         return lastInternalName = c.getName().replace('.', '/');
     }
 
+    /* Key for the pregenerated-method cache. */
+    private static final class ResolveKey {
+        private final Class<?> holder;
+        private final String name;
+        private final MethodType type;
+        private final int hash;
+
+        ResolveKey(Class<?> holder, String name, MethodType type) {
+            this.holder = holder;
+            this.name = name;
+            this.type = type;
+            this.hash = 31 * (31 * holder.hashCode() + name.hashCode()) + type.hashCode();
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof ResolveKey)) {
+                return false;
+            }
+            ResolveKey that = (ResolveKey) o;
+            return holder == that.holder && name.equals(that.name) && type.equals(that.type);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+    }
+
+    /* Marks a key that has no pregenerated method.*/
+    private static final MemberName NOT_PREGENERATED = new MemberName();
+
+    private static final ConcurrentHashMap<ResolveKey, MemberName> RESOLVE_CACHE = new ConcurrentHashMap<>();
+
     private static MemberName resolveFrom(String name, MethodType type, Class<?> holder) {
+        ResolveKey key = new ResolveKey(holder, name, type);
+        MemberName cached = RESOLVE_CACHE.get(key);
+        if (cached != null) {
+            return (cached == NOT_PREGENERATED) ? null : cached;
+        }
         MemberName member = new MemberName(holder, name, type, REF_invokeStatic);
         MemberName resolvedMember = MemberName.getFactory().resolveOrNull(REF_invokeStatic, member, holder);
         if (TRACE_RESOLVE) {
             System.out.println("[LF_RESOLVE] " + holder.getName() + " " + name + " " +
                     shortenSignature(basicTypeSignature(type)) + (resolvedMember != null ? " (success)" : " (fail)") );
         }
+        RESOLVE_CACHE.putIfAbsent(key, (resolvedMember != null) ? resolvedMember : NOT_PREGENERATED);
         return resolvedMember;
     }
 
